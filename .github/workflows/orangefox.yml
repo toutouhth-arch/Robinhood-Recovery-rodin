@@ -70,8 +70,9 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export FOX_BUILD_DEVICE=rodin
           export LC_ALL=C
+          set +e
           source build/envsetup.sh
-          lunch twrp_rodin-eng
+          lunch twrp_rodin-eng || exit 1
           df -h / /mnt; free -h
           make -j$(nproc --all) adbd recoveryimage 2>&1 | tee $SRC/build.log
           exit ${PIPESTATUS[0]}

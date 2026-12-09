@@ -64,14 +64,15 @@ TARGET_USERIMAGES_USE_EROFS := true
 BOARD_SUPER_PARTITION_SIZE := 11811160064
 BOARD_SUPER_PARTITION_GROUPS := xiaomi_dynamic_partitions
 BOARD_XIAOMI_DYNAMIC_PARTITIONS_SIZE := 11806965760
+# system_dlkm / mi_ext are mounted from the fstab; the A12 build system doesn't know them
 BOARD_XIAOMI_DYNAMIC_PARTITIONS_PARTITION_LIST := \
-    system system_ext system_dlkm product vendor vendor_dlkm odm odm_dlkm mi_ext
+    system system_ext product vendor vendor_dlkm odm odm_dlkm
 
 # ---- A/B --------------------------------------------------------------------
 AB_OTA_UPDATER := true
 AB_OTA_PARTITIONS := \
     boot init_boot vendor_boot dtbo vbmeta vbmeta_system vbmeta_vendor \
-    system system_ext system_dlkm product vendor vendor_dlkm odm odm_dlkm mi_ext
+    system system_ext product vendor vendor_dlkm odm odm_dlkm
 
 # ---- AVB --------------------------------------------------------------------
 BOARD_AVB_ENABLE := true

@@ -66,8 +66,9 @@ jobs:
         run: |
           cd $SRC
           export ALLOW_MISSING_DEPENDENCIES=true
+          set +e
           source build/envsetup.sh
-          lunch twrp_rodin-eng
+          lunch twrp_rodin-eng || exit 1
           df -h / /mnt; free -h
           make -j$(nproc --all) adbd recoveryimage 2>&1 | tee $SRC/build.log
           exit ${PIPESTATUS[0]}
