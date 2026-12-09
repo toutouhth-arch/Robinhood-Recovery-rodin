@@ -75,6 +75,13 @@ jobs:
           make -j$(nproc --all) adbd recoveryimage 2>&1 | tee $SRC/build.log
           exit ${PIPESTATUS[0]}
 
+      - name: Keep recovery ramdisk
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-ramdisk
+          path: ${{ env.SRC }}/out/target/product/rodin/ramdisk-recovery.img
+          if-no-files-found: warn
+
       - name: Pack final vendor_boot (stock platform ramdisk + Robinhood recovery)
         run: |
           cd $SRC

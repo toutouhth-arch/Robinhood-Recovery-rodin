@@ -119,7 +119,8 @@ def build(stock_path, twrp_path, out_path):
     img = pad(bytes(hdr)) + pad(ramdisk) + pad(stock["dtb"]) + pad(table) + pad(stock["bootconfig"])
     if len(img) > PART_SIZE:
         sys.exit(f"image too big: {len(img)} > {PART_SIZE}")
-    img += b"\0" * (PART_SIZE - len(img))       # stock image is a full 64 MiB
+    # no padding here: avbtool add_hash_footer pads to the partition size
+    # and needs the free space at the end for the AVB footer
     open(out_path, "wb").write(img)
     info(out_path)
 
