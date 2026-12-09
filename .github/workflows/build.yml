@@ -5,7 +5,7 @@ on:
     inputs:
       MANIFEST_BRANCH:
         description: 'TWRP minimal manifest branch'
-        default: 'twrp-14.1'
+        default: 'twrp-12.1'
         required: true
 
 jobs:
@@ -61,22 +61,15 @@ jobs:
           mkdir -p $(dirname $DT)
           cp -r $GITHUB_WORKSPACE/device-tree/$DT $DT
 
-      - name: Fix TWRP 14.1 keystore library names (-ndk_platform was removed in Android 13)
-        run: |
-          cd $SRC/bootable/recovery
-          grep -rln -- '-ndk_platform' --include=Android.mk . | tee /tmp/ndkfix.txt
-          xargs -r sed -i 's/-ndk_platform\b/-ndk/g' < /tmp/ndkfix.txt
-          ! grep -rn -- '-ndk_platform' --include=Android.mk .
-          df -h /
 
-      - name: Build TWRP vendor_boot
+      - name: Build TWRP recovery ramdisk
         run: |
           cd $SRC
           export ALLOW_MISSING_DEPENDENCIES=true
           source build/envsetup.sh
-          lunch twrp_rodin-ap2a-eng
+          lunch twrp_rodin-eng
           df -h / /mnt; free -h
-          make -j$(nproc --all) adbd vendorbootimage 2>&1 | tee $SRC/build.log
+          make -j$(nproc --all) adbd recoveryimage 2>&1 | tee $SRC/build.log
           exit ${PIPESTATUS[0]}
 
       - name: Pack final vendor_boot (stock platform ramdisk + Robinhood recovery)
@@ -85,8 +78,9 @@ jobs:
           OUT=out/target/product/rodin
           xz -dc $DT/prebuilt/vendor_boot_stock.img.xz > $OUT/vendor_boot_stock.img
           echo "$(cat $DT/prebuilt/vendor_boot_stock.sha256)  $OUT/vendor_boot_stock.img" | sha256sum -c -
-          python3 $DT/tools/repack-vendor-boot.py --info $OUT/vendor_boot.img
-          python3 $DT/tools/repack-vendor-boot.py $OUT/vendor_boot_stock.img $OUT/vendor_boot.img $OUT/Robinhood-Recovery-rodin.img
+          ls -l $OUT/recovery.img $OUT/ramdisk-recovery.img || true
+          RD=$OUT/ramdisk-recovery.img; [ -f "$RD" ] || RD=$OUT/recovery.img
+          python3 $DT/tools/repack-vendor-boot.py $OUT/vendor_boot_stock.img $RD $OUT/Robinhood-Recovery-rodin.img
           python3 external/avb/avbtool.py erase_footer --image $OUT/Robinhood-Recovery-rodin.img || true
           python3 external/avb/avbtool.py add_hash_footer \
             --image $OUT/Robinhood-Recovery-rodin.img \

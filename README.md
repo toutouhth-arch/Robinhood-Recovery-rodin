@@ -1,6 +1,6 @@
 # Robinhood Recovery — POCO X7 Pro (rodin)
 
-TWRP-based recovery for **Xiaomi rodin** (POCO X7 Pro / Redmi Turbo 4, MediaTek MT6899).
+TWRP 12.1-based recovery for **Xiaomi rodin** (POCO X7 Pro / Redmi Turbo 4, MediaTek MT6899).
 
 **Maintainer:** [@dv_Achraf](https://t.me/dv_Achraf)
 
@@ -8,7 +8,7 @@ TWRP-based recovery for **Xiaomi rodin** (POCO X7 Pro / Redmi Turbo 4, MediaTek 
 
 rodin has no `recovery` partition. The recovery ramdisk lives inside **`vendor_boot`** (64 MiB, header v4); the GKI kernel stays in `boot`.
 
-The build keeps the stock `vendor_boot` (header, dtb, platform ramdisk with kernel modules, bootconfig) and swaps only the `recovery` ramdisk fragment for Robinhood Recovery (`tools/repack-vendor-boot.py`).
+The build keeps the stock `vendor_boot` (header, dtb, platform ramdisk with kernel modules, bootconfig) and swaps only the `recovery` ramdisk fragment for the Robinhood Recovery ramdisk (`tools/repack-vendor-boot.py`).
 
 - Base firmware: HyperOS **OS3.0.300.0.WOJMIXM** (kernel 6.6.89 GKI)
 - Touch: Xiaomi THP (`xiaomi_touch` + goodix/focaltech drivers + `touchfeature` HAL)

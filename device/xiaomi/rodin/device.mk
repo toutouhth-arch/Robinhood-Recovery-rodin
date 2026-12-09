@@ -22,17 +22,25 @@ AB_OTA_POSTINSTALL_CONFIG += \
     FILESYSTEM_TYPE_system=erofs \
     POSTINSTALL_OPTIONAL_system=true
 
-# Boot control + fastbootd (same AOSP HALs the stock recovery uses)
+# Boot control (AOSP libboot_control, same backend as the stock recovery)
 PRODUCT_PACKAGES += \
-    android.hardware.boot-service.default_recovery \
-    android.hardware.fastboot-service.example_recovery \
+    android.hardware.boot@1.2-impl \
+    android.hardware.boot@1.2-impl.recovery \
+    android.hardware.boot@1.2-service
+
+PRODUCT_PACKAGES_DEBUG += \
+    bootctl
+
+# fastbootd
+PRODUCT_PACKAGES += \
+    android.hardware.fastboot@1.0-impl-mock \
     fastbootd
 
 # Dynamic partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 
-# API level: TWRP 14.1 (Android 14) source accepts max 34
-PRODUCT_SHIPPING_API_LEVEL := 34
+# API level: TWRP 12.1 (Android 12) source
+PRODUCT_SHIPPING_API_LEVEL := 31
 
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += $(LOCAL_PATH)

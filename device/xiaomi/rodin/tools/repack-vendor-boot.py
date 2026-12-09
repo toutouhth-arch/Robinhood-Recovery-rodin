@@ -4,9 +4,12 @@
 #
 # Builds the final flashable vendor_boot for rodin:
 #   stock vendor_boot (header, dtb, platform ramdisk, bootconfig)
-#   + the "recovery" ramdisk fragment taken from the TWRP-built vendor_boot.
+#   + the Robinhood recovery ramdisk, given as one of:
+#       - a vendor_boot image with a "recovery" fragment
+#       - a recovery.img (boot header v3/v4) -> its ramdisk is used
+#       - a raw lz4 ramdisk (ramdisk-recovery.img)
 #
-# usage: repack-vendor-boot.py <stock_vendor_boot.img> <twrp_vendor_boot.img> <out.img>
+# usage: repack-vendor-boot.py <stock_vendor_boot.img> <twrp image or ramdisk> <out.img>
 #        repack-vendor-boot.py --info <vendor_boot.img>
 
 import struct
@@ -59,13 +62,33 @@ def info(path):
     return v
 
 
+def recovery_ramdisk(path):
+    d = open(path, "rb").read()
+    if d[:8] == b"VNDRBOOT":
+        rec = [f for f in parse(path)["frags"] if f["name"] == "recovery"]
+        if not rec:
+            sys.exit(f"{path}: no 'recovery' fragment")
+        return rec[0]["data"]
+    if d[:8] == b"ANDROID!":
+        kernel_size, ramdisk_size = struct.unpack_from("<II", d, 8)
+        header_version, = struct.unpack_from("<I", d, 40)
+        if header_version < 3:
+            sys.exit(f"{path}: boot header v{header_version}, need v3/v4")
+        page = 4096
+        off = page + align(kernel_size, page)
+        print(f"{path}: recovery.img v{header_version}, ramdisk {ramdisk_size} bytes")
+        return d[off:off + ramdisk_size]
+    if d[:4] in (bytes.fromhex("02214c18"), bytes.fromhex("04224d18")):
+        print(f"{path}: raw lz4 ramdisk, {len(d)} bytes")
+        return d
+    sys.exit(f"{path}: unknown format (magic {d[:8].hex()})")
+
+
 def build(stock_path, twrp_path, out_path):
     stock = parse(stock_path)
-    twrp = parse(twrp_path)
-    rec = [f for f in twrp["frags"] if f["name"] == "recovery"]
-    if not rec:
-        sys.exit("TWRP vendor_boot has no 'recovery' fragment")
-    new_rec = rec[0]["data"]
+    new_rec = recovery_ramdisk(twrp_path)
+    if new_rec[:4] != bytes.fromhex("02214c18"):
+        print("warning: recovery ramdisk is not lz4-legacy like the stock one")
 
     page = stock["page"]
     frags = []

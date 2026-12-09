@@ -41,11 +41,13 @@ BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 kasan=off rcupdate.rcu_expedited=
 BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_VENDOR_BOOT_HEADER_VERSION) \
     --ramdisk_offset $(BOARD_RAMDISK_OFFSET) --tags_offset $(BOARD_KERNEL_TAGS_OFFSET)
 
-# ---- Recovery inside vendor_boot (no recovery partition) -------------------
-TARGET_NO_RECOVERY := true
+# ---- Recovery ramdisk ---------------------------------------------------------
+# rodin has no recovery partition: we build a normal recovery ramdisk and
+# tools/repack-vendor-boot.py puts it into the stock vendor_boot "recovery" fragment.
+# The partition size below is only for the build system.
+TARGET_NO_RECOVERY := false
 BOARD_USES_RECOVERY_AS_BOOT := false
-BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT := true
-BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true
+BOARD_RECOVERYIMAGE_PARTITION_SIZE := 104857600
 
 # ---- Partitions -------------------------------------------------------------
 BOARD_FLASH_BLOCK_SIZE := 262144
