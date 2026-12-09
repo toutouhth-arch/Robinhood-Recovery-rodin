@@ -24,6 +24,16 @@ jobs:
           sudo apt-get clean
           df -h /
 
+      - name: Add swap (Soong/Kati need more than 16 GB RAM)
+        run: |
+          sudo swapoff -a || true
+          sudo rm -f /mnt/swapfile /swapfile
+          sudo fallocate -l 24G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
+
       - name: Checkout device tree
         uses: actions/checkout@v4
         with:
@@ -58,7 +68,9 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           source build/envsetup.sh
           lunch twrp_rodin-ap2a-eng
-          make -j$(nproc --all) adbd vendorbootimage
+          df -h / /mnt; free -h
+          make -j$(nproc --all) adbd vendorbootimage 2>&1 | tee $SRC/build.log
+          exit ${PIPESTATUS[0]}
 
       - name: Pack final vendor_boot (stock platform ramdisk + Robinhood recovery)
         run: |
@@ -103,5 +115,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-logs
-          path: /home/runner/twrp/out/error.log
+          path: |
+            /home/runner/twrp/out/error.log
+            /home/runner/twrp/build.log
           if-no-files-found: ignore
