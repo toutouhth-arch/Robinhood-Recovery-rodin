@@ -1,0 +1,12 @@
+# Robinhood Recovery - rodin : touchscreen bring-up
+# rodin touch needs the Xiaomi touchfeature HAL + THP config from odm
+
+on post-fs
+    mkdir /odm/firmware 0755 root root
+    start rr-touch
+
+service rr-touch /odm/bin/hw/vendor.xiaomi.hw.touchfeature-service
+    user root
+    group root input system
+    disabled
+    seclabel u:r:recovery:s0

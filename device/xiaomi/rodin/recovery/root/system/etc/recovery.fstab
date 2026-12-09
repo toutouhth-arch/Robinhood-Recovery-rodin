@@ -1,0 +1,36 @@
+# Robinhood Recovery - rodin
+# TODO: verify every line against vendor/etc/fstab.mt6899 from the stock firmware
+#
+# <src>                                    <mnt_point>   <type>  <mnt_flags>             <fs_mgr_flags>
+
+system                                     /system_root  erofs   ro                      wait,slotselect,logical,first_stage_mount
+system_ext                                 /system_ext   erofs   ro                      wait,slotselect,logical,first_stage_mount
+product                                    /product      erofs   ro                      wait,slotselect,logical,first_stage_mount
+vendor                                     /vendor       erofs   ro                      wait,slotselect,logical,first_stage_mount
+vendor_dlkm                                /vendor_dlkm  erofs   ro                      wait,slotselect,logical,first_stage_mount
+odm                                        /odm          erofs   ro                      wait,slotselect,logical,first_stage_mount
+odm_dlkm                                   /odm_dlkm     erofs   ro                      wait,slotselect,logical,first_stage_mount
+system_dlkm                                /system_dlkm  erofs   ro                      wait,slotselect,logical,first_stage_mount
+mi_ext                                     /mi_ext       erofs   ro                      wait,slotselect,logical,first_stage_mount
+
+/dev/block/by-name/metadata                /metadata     f2fs    noatime,nosuid,nodev    wait,check,formattable,first_stage_mount
+/dev/block/by-name/userdata                /data         f2fs    noatime,nosuid,nodev,discard,fsync_mode=nobarrier,inlinecrypt  latemount,wait,check,formattable,quota,reservedsize=128M,fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized,metadata_encryption=aes-256-xts:wrappedkey_v0,keydirectory=/metadata/vold/metadata_encryption,checkpoint=fs
+
+/dev/block/by-name/boot                    /boot         emmc    defaults                slotselect
+/dev/block/by-name/init_boot               /init_boot    emmc    defaults                slotselect
+/dev/block/by-name/vendor_boot             /vendor_boot  emmc    defaults                slotselect
+/dev/block/by-name/dtbo                    /dtbo         emmc    defaults                slotselect
+/dev/block/by-name/vbmeta                  /vbmeta       emmc    defaults                slotselect
+/dev/block/by-name/vbmeta_system           /vbmeta_system emmc   defaults                slotselect
+/dev/block/by-name/vbmeta_vendor           /vbmeta_vendor emmc   defaults                slotselect
+/dev/block/by-name/super                   /super        emmc    defaults                defaults
+/dev/block/by-name/persist                 /persist      ext4    noatime,nosuid,nodev    defaults
+/dev/block/by-name/nvram                   /nvram        emmc    defaults                defaults
+/dev/block/by-name/nvdata                  /nvdata       ext4    noatime,nosuid,nodev    defaults
+/dev/block/by-name/nvcfg                   /nvcfg        ext4    noatime,nosuid,nodev    defaults
+/dev/block/by-name/protect1                /protect_f    ext4    noatime,nosuid,nodev    defaults
+/dev/block/by-name/protect2                /protect_s    ext4    noatime,nosuid,nodev    defaults
+
+# External storage
+/devices/platform/soc/11230000.mmc/mmc*    auto          auto    defaults                voldmanaged=sdcard1:auto,encryptable=userdata
+/devices/platform/soc/*.usb*               auto          auto    defaults                voldmanaged=usb:auto

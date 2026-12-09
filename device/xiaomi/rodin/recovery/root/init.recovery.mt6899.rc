@@ -1,0 +1,33 @@
+# Robinhood Recovery - rodin
+# Maintainer: @dv_Achraf
+
+import /init.recovery.tee.rc
+import /init.recovery.touch.rc
+
+on init
+    setprop sys.usb.configfs 1
+    setprop sys.usb.controller "${ro.boot.usbcontroller}"
+    setprop vendor.gsm.sim.slot.lock.state 0
+    setprop crypto.ready 1
+    write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
+
+on fs
+    install_keyring
+    wait /dev/block/platform/soc/112b0000.ufshci
+    symlink /dev/block/platform/soc/112b0000.ufshci /dev/block/bootdevice
+    start boot-hal-1-2
+
+on post-fs
+    # Robinhood: load device modules shipped in the recovery ramdisk
+    exec u:r:recovery:s0 root root -- /system/bin/sh /system/bin/rr-load-modules.sh
+
+on boot
+    start health-hal-2-1
+    setprop sys.usb.config adb
+
+service boot-hal-1-2 /system/bin/android.hardware.boot-service.default_recovery
+    class early_hal
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    oneshot
