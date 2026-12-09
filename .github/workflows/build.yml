@@ -60,6 +60,13 @@ jobs:
           repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune
           mkdir -p $(dirname $DT)
           cp -r $GITHUB_WORKSPACE/device-tree/$DT $DT
+
+      - name: Fix TWRP 14.1 keystore library names (-ndk_platform was removed in Android 13)
+        run: |
+          cd $SRC/bootable/recovery
+          grep -rln -- '-ndk_platform' --include=Android.mk . | tee /tmp/ndkfix.txt
+          xargs -r sed -i 's/-ndk_platform\b/-ndk/g' < /tmp/ndkfix.txt
+          ! grep -rn -- '-ndk_platform' --include=Android.mk .
           df -h /
 
       - name: Build TWRP vendor_boot
