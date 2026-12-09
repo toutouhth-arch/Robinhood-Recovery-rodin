@@ -60,6 +60,13 @@ TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
 TARGET_USERIMAGES_USE_EROFS := true
 
+# Real /vendor and /odm dirs in the recovery ramdisk (MiTEE + touch blobs live there).
+# Without these the build turns root/vendor into a symlink to /system/vendor.
+BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := erofs
+BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := erofs
+TARGET_COPY_OUT_VENDOR := vendor
+TARGET_COPY_OUT_ODM := odm
+
 # Dynamic partitions (TODO: confirm sizes from the firmware's lpdump)
 BOARD_SUPER_PARTITION_SIZE := 11811160064
 BOARD_SUPER_PARTITION_GROUPS := xiaomi_dynamic_partitions
