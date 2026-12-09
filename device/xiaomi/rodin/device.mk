@@ -36,6 +36,9 @@ PRODUCT_PACKAGES += \
     android.hardware.fastboot@1.0-impl-mock \
     fastbootd
 
+# rodin has no kernel in our tree (GKI in boot.img): force the recovery image build
+PRODUCT_BUILD_RECOVERY_IMAGE := true
+
 # Dynamic partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 
