@@ -1,33 +1,79 @@
 # Robinhood Recovery - rodin
 # Maintainer: @dv_Achraf
-
-import /init.recovery.tee.rc
-import /init.recovery.touch.rc
+#
+# vendor_boot platform modules (modules.load.recovery) are loaded by first-stage
+# init from the stock platform ramdisk. Here we only add touch/haptics from
+# vendor_dlkm, the MiTEE stack for FBE and the Xiaomi touch HAL.
 
 on init
     setprop sys.usb.configfs 1
-    setprop sys.usb.controller "${ro.boot.usbcontroller}"
-    setprop vendor.gsm.sim.slot.lock.state 0
+    setprop sys.usb.controller "11201000.usb0"
+    setprop sys.usb.ffs.aio_compat 1
     setprop crypto.ready 1
     write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
+    symlink /dev/block/platform/soc/112b0000.ufshci /dev/block/bootdevice
 
 on fs
     install_keyring
-    wait /dev/block/platform/soc/112b0000.ufshci
-    symlink /dev/block/platform/soc/112b0000.ufshci /dev/block/bootdevice
-    start boot-hal-1-2
-
-on post-fs
-    # Robinhood: load device modules shipped in the recovery ramdisk
+    # touch + haptics drivers (vendor_dlkm)
     exec u:r:recovery:s0 root root -- /system/bin/sh /system/bin/rr-load-modules.sh
 
-on boot
-    start health-hal-2-1
-    setprop sys.usb.config adb
+    # MiTEE: device nodes + persist (secure storage)
+    mkdir /mnt/vendor 0755 root root
+    mkdir /mnt/vendor/persist 0771 root root
+    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist noatime nosuid nodev
+    chmod 0660 /dev/tee0
+    chmod 0660 /dev/teepriv0
+    chmod 0660 /dev/ufs-bsg0
+    chmod 0660 /dev/0:0:0:49476
+    setprop vendor.teefs_state ready
+    setprop ro.hardware.gatekeeper mitee
+    start rr-tee-supplicant
 
-service boot-hal-1-2 /system/bin/android.hardware.boot-service.default_recovery
-    class early_hal
+on property:vendor.teefs_state=ready
+    start rr-keymint
+    start rr-gatekeeper
+    start rr-weaver
+
+on boot
+    # Xiaomi touch HAL (THP: touch is processed in userspace on rodin)
+    chmod 0666 /dev/xiaomi-touch
+    chmod 0664 /dev/xiaomi-thp
+    start rr-touchfeature
+
+service rr-tee-supplicant /vendor/bin/tee-supplicant
     user root
     group root
+    disabled
     seclabel u:r:recovery:s0
-    oneshot
+
+service rr-keymint /vendor/bin/hw/android.hardware.security.keymint@3.0-service.mitee
+    user root
+    group root drmrpc
+    disabled
+    seclabel u:r:recovery:s0
+
+service rr-gatekeeper /vendor/bin/hw/android.hardware.gatekeeper-service.mitee
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service rr-weaver /vendor/bin/hw/android.hardware.weaver-service.nxp
+    user root
+    group root drmrpc
+    disabled
+    seclabel u:r:recovery:s0
+
+service rr-touchfeature /odm/bin/hw/vendor.xiaomi.hw.touchfeature-service
+    user root
+    group root system input
+    disabled
+    seclabel u:r:recovery:s0
+
+on property:twrp.decrypt.done=true
+    stop rr-weaver
+    stop rr-gatekeeper
+    stop rr-keymint
+    stop rr-tee-supplicant
+    umount /mnt/vendor/persist

@@ -34,6 +34,12 @@ BOARD_RAMDISK_USE_LZ4 := true
 BOARD_BOOT_HEADER_VERSION := 4
 BOARD_VENDOR_BOOT_HEADER_VERSION := 4
 BOARD_KERNEL_PAGESIZE := 4096
+BOARD_KERNEL_BASE := 0x3fff8000
+BOARD_RAMDISK_OFFSET := 0x26f08000
+BOARD_KERNEL_TAGS_OFFSET := 0x07c88000
+BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 kasan=off rcupdate.rcu_expedited=1 rcutree.enable_rcu_lazy bootconfig
+BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_VENDOR_BOOT_HEADER_VERSION) \
+    --ramdisk_offset $(BOARD_RAMDISK_OFFSET) --tags_offset $(BOARD_KERNEL_TAGS_OFFSET)
 
 # ---- Recovery inside vendor_boot (no recovery partition) -------------------
 TARGET_NO_RECOVERY := true
@@ -72,13 +78,11 @@ BOARD_AVB_ENABLE := true
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab
 RECOVERY_SDCARD_ON_DATA := true
-TARGET_RECOVERY_DEVICE_MODULES += libion
-TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libion.so
 
 # ---- Crypto (FBE v2 + metadata, MTK TEE + eSE weaver) -----------------------
 TW_INCLUDE_CRYPTO := true
 TW_INCLUDE_FBE := true
-TW_INCLUDE_FBE_METADATA_DECRYPT := true
+# stock fstab has no metadata_encryption, only FBE v2 (aes-256-xts / aes-256-hctr2)
 TW_USE_FSCRYPT_POLICY := 2
 BOARD_USES_MTK_HARDWARE := true
 PLATFORM_SECURITY_PATCH := 2099-12-31
@@ -92,6 +96,7 @@ TARGET_SCREEN_WIDTH := 1220
 TARGET_SCREEN_HEIGHT := 2712
 TW_MAX_BRIGHTNESS := 2047
 TW_DEFAULT_BRIGHTNESS := 900
+TW_BRIGHTNESS_PATH := /sys/class/leds/lcd-backlight/brightness
 TW_STATUS_ICONS_ALIGN := center
 TW_CUSTOM_CPU_POS := 50
 TW_CUSTOM_CLOCK_POS := 300
@@ -111,6 +116,8 @@ TW_EXCLUDE_APEX := true
 TW_HAS_MTP := true
 TW_NO_SCREEN_BLANK := true
 TW_BACKUP_EXCLUSIONS := /data/fonts
+TW_EXCLUDE_DEFAULT_USB_INIT := false
+TW_MTP_DEVICE := /dev/mtp_usb
 TARGET_USES_LOGD := true
 TWRP_INCLUDE_LOGCAT := true
 TARGET_USES_MKE2FS := true

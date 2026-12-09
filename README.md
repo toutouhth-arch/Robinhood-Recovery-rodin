@@ -4,40 +4,47 @@ TWRP-based recovery for **Xiaomi rodin** (POCO X7 Pro / Redmi Turbo 4, MediaTek 
 
 **Maintainer:** [@dv_Achraf](https://t.me/dv_Achraf)
 
-## Layout
+## How it works
 
-rodin has no `recovery` partition. The recovery ramdisk is packed inside **`vendor_boot`** (64 MiB, header v4); the GKI kernel stays in `boot`.
+rodin has no `recovery` partition. The recovery ramdisk lives inside **`vendor_boot`** (64 MiB, header v4); the GKI kernel stays in `boot`.
+
+The build keeps the stock `vendor_boot` (header, dtb, platform ramdisk with kernel modules, bootconfig) and swaps only the `recovery` ramdisk fragment for Robinhood Recovery (`tools/repack-vendor-boot.py`).
+
+- Base firmware: HyperOS **OS3.0.300.0.WOJMIXM** (kernel 6.6.89 GKI)
+- Touch: Xiaomi THP (`xiaomi_touch` + goodix/focaltech drivers + `touchfeature` HAL)
+- Decryption: FBE v2 through MiTEE (KeyMint 3, Gatekeeper) + NXP eSE Weaver
 
 ## Status
 
 | Part | Status |
 |---|---|
-| Device tree | ✅ written |
-| Firmware extraction | ⏳ needs stock HyperOS fastboot ROM |
-| Boot / ADB | ⏳ untested |
+| Device tree | ✅ |
+| Stock blobs / modules | ✅ from OS3.0.300.0 |
+| Boot / ADB / MTP | ⏳ untested |
 | Touch | ⏳ untested |
 | FBE decryption | ⏳ untested |
 
 ## Build
 
-1. `device/xiaomi/rodin/tools/extract-firmware.sh <fastboot-rom/images>`
-2. Push, then run **Actions → Build Robinhood Recovery (rodin)**.
+Actions → **Build Robinhood Recovery (rodin)** → Run workflow.
 
 ## Flash
 
 ```
-fastboot flash vendor_boot_a vendor_boot.img
+fastboot flash vendor_boot_a Robinhood-Recovery-rodin.img
+fastboot flash vendor_boot_b Robinhood-Recovery-rodin.img
 fastboot reboot recovery
 ```
 
-Always keep `prebuilt/vendor_boot_stock.img` to go back:
+Back to stock (image is in every release):
 
 ```
-fastboot flash vendor_boot_a prebuilt/vendor_boot_stock.img
+fastboot flash vendor_boot_a vendor_boot_stock.img
+fastboot flash vendor_boot_b vendor_boot_stock.img
 ```
 
-⚠️ Bootloader must be unlocked. Never flash `vendor_boot_ab`.
+⚠️ Bootloader must be unlocked. Never use `vendor_boot_ab`.
 
 ## License
 
-Device tree: Apache-2.0. Built on TWRP / AOSP, which keep their own licenses.
+Device tree: Apache-2.0. Built on TWRP / AOSP, which keep their own licenses. Files under `recovery/root/vendor`, `recovery/root/odm` and `prebuilt/` are Xiaomi / MediaTek binaries from stock firmware.
