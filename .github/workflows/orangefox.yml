@@ -1,0 +1,126 @@
+name: Build OrangeFox Robinhood (rodin)
+
+on:
+  workflow_dispatch:
+    inputs:
+      FOX_BRANCH:
+        description: 'OrangeFox source branch'
+        default: '12.1'
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    env:
+      SRC: /home/runner/fox
+      DT: device/xiaomi/rodin
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost /usr/local/.ghcup
+          sudo docker image prune -af || true
+          sudo apt-get clean
+          df -h /
+
+      - name: Add swap (Soong/Kati need more than 16 GB RAM)
+        run: |
+          sudo swapoff -a || true
+          sudo rm -f /mnt/swapfile /swapfile
+          sudo fallocate -l 24G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
+
+      - name: Checkout device tree
+        uses: actions/checkout@v4
+        with:
+          path: device-tree
+
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-core gnupg flex bison build-essential zip curl zlib1g-dev \
+            libc6-dev-i386 x11proto-core-dev libx11-dev lib32z1-dev libgl1-mesa-dev libxml2-utils \
+            xsltproc unzip fontconfig python3 python-is-python3 xz-utils lz4 cpio git-lfs
+          mkdir -p ~/bin
+          curl -sSL https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo
+          chmod +x ~/bin/repo
+          echo "$HOME/bin" >> $GITHUB_PATH
+          git config --global user.name  "dv_Achraf"
+          git config --global user.email "dv_Achraf@users.noreply.github.com"
+
+      - name: Sync OrangeFox source
+        run: |
+          git clone --depth 1 https://gitlab.com/OrangeFox/sync.git ~/fox-sync
+          cd ~/fox-sync
+          ./orangefox_sync.sh --branch ${{ github.event.inputs.FOX_BRANCH }} --path $SRC
+          cd $SRC
+          mkdir -p $(dirname $DT)
+          cp -r $GITHUB_WORKSPACE/device-tree/$DT $DT
+          printf '\n-include $(DEVICE_PATH)/orangefox.mk\n' >> $DT/BoardConfig.mk
+          tail -2 $DT/BoardConfig.mk
+
+
+      - name: Build OrangeFox recovery ramdisk
+        run: |
+          cd $SRC
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export FOX_BUILD_DEVICE=rodin
+          export LC_ALL=C
+          source build/envsetup.sh
+          lunch twrp_rodin-eng
+          df -h / /mnt; free -h
+          make -j$(nproc --all) adbd recoveryimage 2>&1 | tee $SRC/build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Pack final vendor_boot (stock platform ramdisk + Robinhood recovery)
+        run: |
+          cd $SRC
+          OUT=out/target/product/rodin
+          xz -dc $DT/prebuilt/vendor_boot_stock.img.xz > $OUT/vendor_boot_stock.img
+          echo "$(cat $DT/prebuilt/vendor_boot_stock.sha256)  $OUT/vendor_boot_stock.img" | sha256sum -c -
+          ls -l $OUT/recovery.img $OUT/ramdisk-recovery.img || true
+          RD=$OUT/ramdisk-recovery.img; [ -f "$RD" ] || RD=$OUT/recovery.img
+          python3 $DT/tools/repack-vendor-boot.py $OUT/vendor_boot_stock.img $RD $OUT/OrangeFox-R12.0-Robinhood-rodin.img
+          python3 external/avb/avbtool.py erase_footer --image $OUT/OrangeFox-R12.0-Robinhood-rodin.img || true
+          python3 external/avb/avbtool.py add_hash_footer \
+            --image $OUT/OrangeFox-R12.0-Robinhood-rodin.img \
+            --partition_name vendor_boot --partition_size 67108864 \
+            --key external/avb/test/data/testkey_rsa4096.pem --algorithm SHA256_RSA4096
+          ls -l $OUT/OrangeFox-R12.0-Robinhood-rodin.img
+          test $(stat -c%s $OUT/OrangeFox-R12.0-Robinhood-rodin.img) -eq 67108864
+          cd $OUT && sha256sum OrangeFox-R12.0-Robinhood-rodin.img vendor_boot_stock.img > SHA256SUMS.txt
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: fox-${{ github.run_number }}
+          name: OrangeFox R12.0 Robinhood rodin build ${{ github.run_number }}
+          body: |
+            OrangeFox R12.0 (Robinhood) for POCO X7 Pro / Redmi Turbo 4 (rodin) by @dv_Achraf
+
+            Flash (bootloader unlocked):
+              fastboot flash vendor_boot_a OrangeFox-R12.0-Robinhood-rodin.img
+              fastboot flash vendor_boot_b OrangeFox-R12.0-Robinhood-rodin.img
+              fastboot reboot recovery
+
+            Restore stock:
+              fastboot flash vendor_boot_a vendor_boot_stock.img
+              fastboot flash vendor_boot_b vendor_boot_stock.img
+          files: |
+            /home/runner/fox/out/target/product/rodin/OrangeFox-R12.0-Robinhood-rodin.img
+            /home/runner/fox/out/target/product/rodin/vendor_boot_stock.img
+            /home/runner/fox/out/target/product/rodin/SHA256SUMS.txt
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fox-build-logs
+          path: |
+            /home/runner/fox/out/error.log
+            /home/runner/fox/build.log
+          if-no-files-found: ignore
