@@ -57,7 +57,11 @@ jobs:
           cd $SRC
           export ALLOW_MISSING_DEPENDENCIES=true
           source build/envsetup.sh
-          lunch twrp_rodin-eng
+          # TWRP 14.1 needs <product>-<release>-<variant>; pick the first release config that exists
+          for rel in ap2a ap1a ap3a trunk_staging; do
+            if lunch twrp_rodin-$rel-eng; then echo "lunch: twrp_rodin-$rel-eng"; break; fi
+          done
+          [ "$TARGET_PRODUCT" = "twrp_rodin" ] || { echo "no valid lunch combo"; ls build/release/release_configs 2>/dev/null; exit 1; }
           make -j$(nproc --all) adbd vendorbootimage
 
       - name: Pack final vendor_boot (stock platform ramdisk + Robinhood recovery)
