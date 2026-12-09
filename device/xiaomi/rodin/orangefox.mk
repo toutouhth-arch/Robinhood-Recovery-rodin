@@ -7,8 +7,8 @@
 # Identity
 OF_MAINTAINER := dv_Achraf
 FOX_VARIANT := Robinhood
-FOX_VERSION := R12.0
-FOX_BUILD_TYPE := Unofficial
+# OrangeFox sets the main version (R11.x) itself; this is our own build number
+FOX_MAINTAINER_PATCH_VERSION := 1
 
 # Device layout: A/B + Virtual A/B, recovery lives in vendor_boot
 FOX_AB_DEVICE := 1

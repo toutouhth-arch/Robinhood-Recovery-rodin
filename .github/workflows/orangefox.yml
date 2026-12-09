@@ -61,6 +61,10 @@ jobs:
           mkdir -p $(dirname $DT)
           cp -r $GITHUB_WORKSPACE/device-tree/$DT $DT
           printf '\n-include $(DEVICE_PATH)/orangefox.mk\n' >> $DT/BoardConfig.mk
+          # drop any variable this OrangeFox source declares obsolete
+          for v in $(grep -oE "'[A-Z0-9_]+' is obsolete" bootable/recovery/orangefox.mk | cut -d"'" -f2 | sort -u); do
+            if grep -q "^$v " $DT/orangefox.mk; then echo "obsolete: $v"; sed -i "/^$v /d" $DT/orangefox.mk; fi
+          done
           tail -2 $DT/BoardConfig.mk
 
 
@@ -85,34 +89,34 @@ jobs:
           echo "$(cat $DT/prebuilt/vendor_boot_stock.sha256)  $OUT/vendor_boot_stock.img" | sha256sum -c -
           ls -l $OUT/recovery.img $OUT/ramdisk-recovery.img || true
           RD=$OUT/ramdisk-recovery.img; [ -f "$RD" ] || RD=$OUT/recovery.img
-          python3 $DT/tools/repack-vendor-boot.py $OUT/vendor_boot_stock.img $RD $OUT/OrangeFox-R12.0-Robinhood-rodin.img
-          python3 external/avb/avbtool.py erase_footer --image $OUT/OrangeFox-R12.0-Robinhood-rodin.img || true
+          python3 $DT/tools/repack-vendor-boot.py $OUT/vendor_boot_stock.img $RD $OUT/OrangeFox-Robinhood-rodin.img
+          python3 external/avb/avbtool.py erase_footer --image $OUT/OrangeFox-Robinhood-rodin.img || true
           python3 external/avb/avbtool.py add_hash_footer \
-            --image $OUT/OrangeFox-R12.0-Robinhood-rodin.img \
+            --image $OUT/OrangeFox-Robinhood-rodin.img \
             --partition_name vendor_boot --partition_size 67108864 \
             --key external/avb/test/data/testkey_rsa4096.pem --algorithm SHA256_RSA4096
-          ls -l $OUT/OrangeFox-R12.0-Robinhood-rodin.img
-          test $(stat -c%s $OUT/OrangeFox-R12.0-Robinhood-rodin.img) -eq 67108864
-          cd $OUT && sha256sum OrangeFox-R12.0-Robinhood-rodin.img vendor_boot_stock.img > SHA256SUMS.txt
+          ls -l $OUT/OrangeFox-Robinhood-rodin.img
+          test $(stat -c%s $OUT/OrangeFox-Robinhood-rodin.img) -eq 67108864
+          cd $OUT && sha256sum OrangeFox-Robinhood-rodin.img vendor_boot_stock.img > SHA256SUMS.txt
 
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: fox-${{ github.run_number }}
-          name: OrangeFox R12.0 Robinhood rodin build ${{ github.run_number }}
+          name: OrangeFox Robinhood rodin build ${{ github.run_number }}
           body: |
-            OrangeFox R12.0 (Robinhood) for POCO X7 Pro / Redmi Turbo 4 (rodin) by @dv_Achraf
+            OrangeFox (Robinhood) for POCO X7 Pro / Redmi Turbo 4 (rodin) by @dv_Achraf
 
             Flash (bootloader unlocked):
-              fastboot flash vendor_boot_a OrangeFox-R12.0-Robinhood-rodin.img
-              fastboot flash vendor_boot_b OrangeFox-R12.0-Robinhood-rodin.img
+              fastboot flash vendor_boot_a OrangeFox-Robinhood-rodin.img
+              fastboot flash vendor_boot_b OrangeFox-Robinhood-rodin.img
               fastboot reboot recovery
 
             Restore stock:
               fastboot flash vendor_boot_a vendor_boot_stock.img
               fastboot flash vendor_boot_b vendor_boot_stock.img
           files: |
-            /home/runner/fox/out/target/product/rodin/OrangeFox-R12.0-Robinhood-rodin.img
+            /home/runner/fox/out/target/product/rodin/OrangeFox-Robinhood-rodin.img
             /home/runner/fox/out/target/product/rodin/vendor_boot_stock.img
             /home/runner/fox/out/target/product/rodin/SHA256SUMS.txt
 
