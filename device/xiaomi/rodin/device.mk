@@ -31,8 +31,8 @@ PRODUCT_PACKAGES += \
 # Dynamic partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 
-# API levels (rodin launched with Android 15)
-PRODUCT_SHIPPING_API_LEVEL := 35
+# API level: TWRP 14.1 (Android 14) source accepts max 34
+PRODUCT_SHIPPING_API_LEVEL := 34
 
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += $(LOCAL_PATH)
